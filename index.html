@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>התראה בזמן קבוע</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 400px;
+      margin: 40px auto;
+      padding: 20px;
+      border: 1px solid #ccc;
+      border-radius: 10px;
+    }
+    label {
+      display: block;
+      margin-top: 10px;
+      margin-bottom: 5px;
+    }
+    input, select, button {
+      width: 100%;
+      padding: 8px;
+      margin-bottom: 10px;
+      box-sizing: border-box;
+      font-size: 14px;
+    }
+    #status {
+      margin-top: 10px;
+      font-size: 14px;
+      color: #555;
+    }
+  </style>
+</head>
+<body>
+  <h2>יצירת התראה בזמן</h2>
+
+  <label for="message">טקסט ההתראה:</label>
+  <input id="message" type="text" placeholder="הקלד כאן את הטקסט" />
+
+  <label for="seconds">בחר זמן (בשניות, עד 30):</label>
+  <select id="seconds">
+    <!-- ניצור אופציות מ-1 עד 30 -->
+    <script>
+      for (let i = 1; i <= 30; i++) {
+        document.write('<option value="' + i + '">' + i + '</option>');
+      }
+    </script>
+  </select>
+
+  <button id="startBtn">התחל תזכורת</button>
+
+  <div id="status"></div>
+
+  <script>
+    const messageInput = document.getElementById('message');
+    const secondsSelect = document.getElementById('seconds');
+    const startBtn = document.getElementById('startBtn');
+    const statusDiv = document.getElementById('status');
+    let currentTimeout = null;
+
+    function checkNotificationSupport() {
+      if (!("Notification" in window)) {
+        statusDiv.textContent = "הדפדפן שלך לא תומך בהתראות. נשתמש ב-alert במקום.";
+        return false;
+      }
+      return true;
+    }
+
+    function requestNotificationPermissionIfNeeded() {
+      if (!checkNotificationSupport()) return;
+
+      if (Notification.permission === "default") {
+        Notification.requestPermission().then((permission) => {
+          if (permission !== "granted") {
+            statusDiv.textContent = "לא אושרו התראות. נשתמש ב-alert במקום.";
+          }
+        });
+      } else if (Notification.permission === "denied") {
+        statusDiv.textContent = "ההתראות חסומות. נשתמש ב-alert במקום.";
+      }
+    }
+
+    requestNotificationPermissionIfNeeded();
+
+    startBtn.addEventListener('click', () => {
+      const text = messageInput.value.trim();
+      const seconds = parseInt(secondsSelect.value, 10);
+
+      if (!text) {
+        alert("נא להזין טקסט להתראה.");
+        return;
+      }
+
+      if (seconds < 1 || seconds > 30 || isNaN(seconds)) {
+        alert("נא לבחור זמן בין 1 ל-30 שניות.");
+        return;
+      }
+
+      if (currentTimeout) {
+        clearTimeout(currentTimeout);
+        currentTimeout = null;
+      }
+
+      statusDiv.textContent = `התראה תיקפוץ בעוד ${seconds} שניות...`;
+
+      currentTimeout = setTimeout(() => {
+        if (checkNotificationSupport() && Notification.permission === "granted") {
+          new Notification("תזכורת", {
+            body: text
+          });
+        } else {
+          alert(text);
+        }
+        statusDiv.textContent = "ההתראה נשלחה.";
+      }, seconds * 1000);
+    });
+  </script>
+</body>
+</html>
